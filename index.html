@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Clock</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Courier New', monospace;
+  }
+
+  .clock-wrapper {
+    background: #0d0d0d;
+    border-radius: 44px;
+    padding: 36px 32px 28px;
+    box-shadow:
+      0 0 0 2px #1a1a1a,
+      0 0 40px rgba(0,0,0,0.8),
+      0 20px 60px rgba(0,0,0,0.6);
+  }
+
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    user-select: none;
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .letter {
+    font-size: clamp(16px, 3vw, 24px);
+    font-weight: 700;
+    color: #252525;
+    width: 1.1em;
+    text-align: center;
+    transition: color 0.5s ease, text-shadow 0.5s ease;
+    letter-spacing: 0.02em;
+  }
+
+  .letter.on {
+    color: #ffffff;
+    text-shadow:
+      0 0 6px rgba(255,255,255,1),
+      0 0 14px rgba(255,255,255,0.6),
+      0 0 30px rgba(255,255,255,0.25);
+  }
+
+  .brand {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: #2a2a2a;
+  }
+</style>
+</head>
+<body>
+
+<div class="clock-wrapper">
+  <div class="grid" id="grid"></div>
+  <div class="brand">WORD&nbsp;&nbsp;CLOCK</div>
+</div>
+
+<script>
+const GRID_ROWS = [
+  "ITLISASAMPM",
+  "ACQUARTERD C",
+  "TWENTYFIVEX",
+  "HALFBTENFTO",
+  "PASTERUNINE",
+  "ONESIXTHREE",
+  "FOURFIVETWO",
+  "EIGHTELEVEN",
+  "SEVENTWELVE",
+  "TENSEOCLOCK",
+  "PMARKSWATCH"
+];
+
+const words = {
+  IT:       [[0, 0, 2]],
+  IS:       [[0, 3, 2]],
+  QUARTER:  [[1, 2, 7]],
+  TWENTY:   [[2, 0, 6]],
+  FIVE_MIN: [[2, 6, 4]],
+  HALF:     [[3, 0, 4]],
+  TEN_MIN:  [[3, 5, 3]],
+  TO:       [[3, 9, 2]],
+  PAST:     [[4, 0, 4]],
+  NINE:     [[4, 7, 4]],
+  ONE:      [[5, 0, 3]],
+  SIX:      [[5, 3, 3]],
+  THREE:    [[5, 6, 5]],
+  FOUR:     [[6, 0, 4]],
+  FIVE_HR:  [[6, 4, 4]],
+  TWO:      [[6, 8, 3]],
+  EIGHT:    [[7, 0, 5]],
+  ELEVEN:   [[7, 5, 6]],
+  SEVEN:    [[8, 0, 5]],
+  TWELVE:   [[8, 5, 6]],
+  TEN_HR:   [[9, 0, 3]],
+  OCLOCK:   [[9, 5, 6]],
+};
+
+const HOURS = [
+  'TWELVE','ONE','TWO','THREE','FOUR','FIVE_HR',
+  'SIX','SEVEN','EIGHT','NINE','TEN_HR','ELEVEN','TWELVE'
+];
+
+function getWordKeys(h, m) {
+  const keys = ['IT', 'IS'];
+  let hi = h % 12;
+  if (m >= 35) hi = (h + 1) % 12;
+
+  if      (m < 5)  keys.push(HOURS[hi], 'OCLOCK');
+  else if (m < 10) keys.push('FIVE_MIN', 'PAST', HOURS[hi]);
+  else if (m < 15) keys.push('TEN_MIN',  'PAST', HOURS[hi]);
+  else if (m < 20) keys.push('QUARTER',  'PAST', HOURS[hi]);
+  else if (m < 25) keys.push('TWENTY',   'PAST', HOURS[hi]);
+  else if (m < 30) keys.push('TWENTY', 'FIVE_MIN', 'PAST', HOURS[hi]);
+  else if (m < 35) keys.push('HALF',     'PAST', HOURS[hi]);
+  else if (m < 40) keys.push('TWENTY', 'FIVE_MIN', 'TO', HOURS[hi]);
+  else if (m < 45) keys.push('TWENTY',   'TO',  HOURS[hi]);
+  else if (m < 50) keys.push('QUARTER',  'TO',  HOURS[hi]);
+  else if (m < 55) keys.push('TEN_MIN',  'TO',  HOURS[hi]);
+  else             keys.push('FIVE_MIN', 'TO',  HOURS[hi]);
+
+  return keys;
+}
+
+function buildGrid() {
+  const grid = document.getElementById('grid');
+  GRID_ROWS.forEach((rowStr, r) => {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'row';
+    [...rowStr].forEach((ch, c) => {
+      const span = document.createElement('span');
+      span.className = 'letter';
+      span.textContent = ch === ' ' ? '\u00A0' : ch;
+      span.id = `c_${r}_${c}`;
+      rowDiv.appendChild(span);
+    });
+    grid.appendChild(rowDiv);
+  });
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = now.getMinutes();
+
+  document.querySelectorAll('.letter').forEach(el => el.classList.remove('on'));
+
+  getWordKeys(h, m).forEach(key => {
+    (words[key] || []).forEach(([row, col, len]) => {
+      for (let i = 0; i < len; i++) {
+        const el = document.getElementById(`c_${row}_${col + i}`);
+        if (el) el.classList.add('on');
+      }
+    });
+  });
+}
+
+buildGrid();
+updateClock();
+setInterval(updateClock, 5000);
+</script>
+</body>
+</html>
